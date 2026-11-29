@@ -66,4 +66,9 @@ Paths start at `videos/` in this repo's folder. The MP4 files are not in GitHub 
 
 All KaiseChaltaHai3D scripts #2–#10 are now made.
 
+## 📖 Kissa Dastak (true + mythological stories, under 50 s)
+| ✓ | # | Video | Length | MP4 | YouTube text | Thumbnail |
+|---|---|---|---|---|---|---|
+| [ ] | K1 | ✈️ नीरजा भनोट | 49 s | `neerja/deliver/neerja_kissa.mp4` | `neerja/deliver/youtube.txt` | `neerja/deliver/thumbnail.jpg` |
+
 Not in the list: `petrol-ka-safar/deliver/petrol_ka_safar_preview.mp4` (a preview of #17). The Diljit Part 1 and Part 2 work is paused; it isn't a finished video.
