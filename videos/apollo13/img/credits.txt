@@ -1,0 +1,3 @@
+crew.jpg: "The Actual Apollo 13 Prime Crew - GPN-2000-001167.jpg", Public domain, via Wikimedia Commons
+co2.jpg: "APOLLO 13 LITHIUM HYDROXIDE CANISTER.jpg", Public domain, via Wikimedia Commons
+splash.jpg: "Apollo 13 spacecraft splashdown in the South Pacific Ocean (s70-35644).jpg", Public domain, via Wikimedia Commons
