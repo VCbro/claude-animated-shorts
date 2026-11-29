@@ -1,0 +1,3 @@
+hachi.png: "Faithful Dog Hachiko Photo", Public domain, via Wikimedia Commons
+station1933.png: "Chuken Hachiko at Shibuya Station c1933", Public domain, via Wikimedia Commons (if downloaded)
+statue.jpg: "Hachiko (49994232413)", CC BY 2.0, via Wikimedia Commons (if downloaded)
