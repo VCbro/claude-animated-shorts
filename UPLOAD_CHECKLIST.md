@@ -73,3 +73,10 @@ All KaiseChaltaHai3D scripts #2–#10 are now made.
 | [ ] | K2 | 🚀 अपोलो 13 | 49 s | `apollo13/deliver/apollo13_kissa.mp4` | `apollo13/deliver/youtube.txt` | `apollo13/deliver/thumbnail.jpg` |
 
 Not in the list: `petrol-ka-safar/deliver/petrol_ka_safar_preview.mp4` (a preview of #17). The Diljit Part 1 and Part 2 work is paused; it isn't a finished video.
+
+### ⏸️ Kissa Dastak: paused (the user will say when to resume)
+These 6 films are fully built (film.js, voice, sound, youtube.txt are in the repo) but **not rendered yet**:
+`shackleton`, `bhim`, `barbarik`, `ramanujan`, `roopkund`, `hachiko`.
+To resume, render each in turn (about 2 hours each; already-finished segments are skipped):
+`cd videos && NSUB=3 RSC=0.72 _cine/render_segs.sh $PWD/<name> 49.4`
+then mux `out/seg/s0..s5` with `audio/mix.wav` into `deliver/<name>_kissa.mp4`.
