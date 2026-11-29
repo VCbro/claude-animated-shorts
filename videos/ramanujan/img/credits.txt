@@ -1,0 +1,3 @@
+ramanujan.jpg: "Srinivasa Ramanujan - Add. MS a94 version2 (cropped)", CC BY 4.0, via Wikimedia Commons
+cambridge.jpg: "RamanujanCambridge", Public domain, via Wikimedia Commons
+earth.jpg: "Blue Marble 2002" by NASA, Public domain, via Wikimedia Commons
