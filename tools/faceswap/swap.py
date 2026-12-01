@@ -162,6 +162,10 @@ def has_audio(path):
     r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", path], capture_output=True, text=True)
     return bool(r.stdout.strip())
 
+def too_profile(f, max_yaw):
+    pose = getattr(f, "pose", None)
+    return pose is not None and abs(float(pose[1])) > max_yaw
+
 def swap_video(a):
     swapper = get_swapper(a.swapper)
     pairs = []  # (target embedding in video, source identity)
@@ -203,6 +207,7 @@ def swap_video(a):
         else:
             jobs = [(f, src) for f in (fs[:1] if a.target == "largest" else fs)]
         for f, s_id in jobs:
+            if too_profile(f, a.max_yaw): continue  # full side view: swap leaves a ghost nose
             frame = swapper.get(frame, f, s_id, paste_back=True)
             frame = restore(frame, f.kps)
         if padded: frame = frame[padded:padded+H, padded:padded+W]
@@ -251,6 +256,7 @@ if __name__ == "__main__":
     v.add_argument("--pair", nargs=2, action="append", metavar=("REF_SHEET", "TARGET_FACE"),
                    help="repeatable: replace the video person shown in TARGET_FACE with the identity in REF_SHEET")
     v.add_argument("--match-threshold", type=float, default=0.2)
+    v.add_argument("--max-yaw", type=float, default=70, help="skip faces turned further than this (degrees)")
     v.add_argument("--out", required=True); v.add_argument("--target", default="largest", choices=["largest", "all", "match"])
     v.add_argument("--target-ref"); v.add_argument("--height", type=int, default=1080)
     v.add_argument("--bgm"); v.add_argument("--bg-volume", type=float, default=0.12); v.add_argument("--no-ambient", action="store_true")

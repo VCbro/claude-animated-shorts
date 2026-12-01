@@ -15,6 +15,7 @@ Workflow:
    - `--target largest|all|match --target-ref face_in_video.jpg` chooses which face is replaced.
    - `--swapper iss-a` (default, VisoMaster InStyleSwapper256; best expressions). Also `iss-b`, `iss-c`, `inswapper` (Free-Face-Swapper engine).
    - `--restore gfpgan` (default) or `gpen`, `codeformer`, `none`.
+   - `--max-yaw 70` (default) leaves full side-view faces untouched, because swapping them leaves a ghost nose. `tools/faceswap/unswap_profiles.py ORIG SWAPPED OUT` fixes clips rendered before this option existed.
    - `--height 1080` sets the output height (it never downscales).
    - `--bgm music.mp3 --bg-volume 0.12` uses the user's music. Otherwise a soft ambient pad is synthesized; `--no-ambient` turns it off.
 7. Send the result with SendUserFile.
