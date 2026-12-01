@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Local face swap pipeline (CPU, free): InsightFace inswapper_128 + GFPGAN 1.4 restore,
+"""Local face swap pipeline (CPU, free & open source): VisoMaster InStyleSwapper256 (default) or
+InsightFace inswapper_128 (Free-Face-Swapper engine) + GFPGAN/GPEN/CodeFormer restore,
 HD upscale, original audio kept + cleaned, optional ambient background bed.
 
 Usage:
   python3 swap.py sheet  --refs r1.jpg r2.jpg ... --out sheet.jpg
   python3 swap.py video  --video in.mp4 --refs r1.jpg r2.jpg ... --out out.mp4
+         [--swapper iss-a|iss-b|iss-c|inswapper] [--restore gfpgan|gpen|codeformer|none]
          [--target largest|all|match] [--target-ref person_in_video.jpg]
          [--height 1080] [--bgm music.mp3] [--bg-volume 0.12] [--no-ambient]
          [--start 0 --duration 0]   (preview a slice)
@@ -81,20 +83,61 @@ def make_sheet(refs, out):
     cv2.imwrite(out, sheet, [cv2.IMWRITE_JPEG_QUALITY, 95])
     print("sheet ->", out, "| front:", front[0], "side:", side[0], "full:", full[0])
 
+# ---------------- swappers ----------------
+def session(name):
+    so = ort.SessionOptions(); so.log_severity_level = 3
+    return ort.InferenceSession(f"{MODELS}/{name}", so, providers=["CPUExecutionProvider"])
+
+ARCFACE_112 = np.array([[38.2946, 51.6963], [73.5318, 51.5014], [56.0252, 71.7366],
+                        [41.5493, 92.3655], [70.7299, 92.2041]], dtype=np.float32)
+
+class InStyleSwapper:
+    """VisoMaster's InStyleSwapper256 (A/B/C): 256px swap, same preprocessing as VisoMaster."""
+    def __init__(self, version="A"):
+        import onnx
+        path = f"InStyleSwapper256_Version_{version}.fp16.onnx"
+        self.emap = onnx.numpy_helper.to_array(onnx.load(f"{MODELS}/{path}").graph.initializer[-1])
+        self.sess = session(path)
+        t = ARCFACE_112 * 2.0; t[:, 0] += 16.0   # VisoMaster 'arcface128' template at 512, scaled to 256
+        self.tmpl = t
+        m = np.zeros((256, 256), np.float32); cv2.rectangle(m, (18, 18), (238, 238), 1, -1)
+        self.mask = cv2.GaussianBlur(m, (0, 0), 10)
+
+    def get(self, frame, face, src, paste_back=True):
+        lat = (src.normed_embedding / np.linalg.norm(src.normed_embedding)).reshape(1, -1) @ self.emap
+        lat = (lat / np.linalg.norm(lat)).astype(np.float32)
+        M, _ = cv2.estimateAffinePartial2D(face.kps.astype(np.float32), self.tmpl, method=cv2.LMEDS)
+        crop = cv2.warpAffine(frame, M, (256, 256), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        x = (cv2.cvtColor(crop, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0).transpose(2, 0, 1)[None]
+        y = self.sess.run(None, {"target": x, "source": lat})[0][0].transpose(1, 2, 0)
+        y = cv2.cvtColor((np.clip(y, 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGB2BGR)
+        Mi = cv2.invertAffineTransform(M); h, w = frame.shape[:2]
+        back = cv2.warpAffine(y, Mi, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+        m = cv2.warpAffine(self.mask, Mi, (w, h))[..., None]
+        return (back * m + frame * (1 - m)).astype(np.uint8)
+
+def get_swapper(name):
+    if name.startswith("iss-"): return InStyleSwapper(name[-1].upper())
+    return insightface.model_zoo.get_model(f"{MODELS}/inswapper_128.onnx", providers=["CPUExecutionProvider"])
+
 # ---------------- restore ----------------
-_gfp = None
-def gfpgan():
-    global _gfp
-    if _gfp is None:
-        so = ort.SessionOptions(); so.log_severity_level = 3
-        _gfp = ort.InferenceSession(f"{MODELS}/gfpgan_1.4.onnx", so, providers=["CPUExecutionProvider"])
-    return _gfp
+RESTORER = "gfpgan"
+_rest = {}
+def run_restorer(x):
+    if RESTORER not in _rest:
+        _rest[RESTORER] = session({"gfpgan": "gfpgan_1.4.onnx", "gpen": "GPEN-BFR-512.onnx",
+                                   "codeformer": "codeformer_fp16.onnx"}[RESTORER])
+    s = _rest[RESTORER]
+    if RESTORER == "codeformer":
+        return s.run(["y"], {"x": x, "w": np.array(0.7, dtype=np.float64)})[0]
+    return s.run(None, {"input": x})[0]
 
 def restore(frame, kps, blend=0.85):
+    if RESTORER == "none": return frame
     M, _ = cv2.estimateAffinePartial2D(kps.astype(np.float32), FFHQ_512, method=cv2.LMEDS)
     crop = cv2.warpAffine(frame, M, (512, 512), borderMode=cv2.BORDER_REFLECT)
     x = (cv2.cvtColor(crop, cv2.COLOR_BGR2RGB).astype(np.float32) / 127.5 - 1).transpose(2, 0, 1)[None]
-    y = gfpgan().run(None, {"input": x})[0][0].transpose(1, 2, 0)
+    y = run_restorer(x)[0].transpose(1, 2, 0)
     y = cv2.cvtColor(((np.clip(y, -1, 1) + 1) * 127.5).astype(np.uint8), cv2.COLOR_RGB2BGR)
     y = cv2.addWeighted(y, blend, crop, 1 - blend, 0)
     mask = np.zeros((512, 512), np.float32); cv2.rectangle(mask, (40, 40), (472, 472), 1, -1)
@@ -117,7 +160,7 @@ def has_audio(path):
 
 def swap_video(a):
     refs = load_refs(a.refs); src = identity(refs)
-    swapper = insightface.model_zoo.get_model(f"{MODELS}/inswapper_128.onnx", providers=["CPUExecutionProvider"])
+    swapper = get_swapper(a.swapper)
     target_emb = None
     if a.target == "match":
         tf = faces(cv2.imread(a.target_ref)); target_emb = tf[0].normed_embedding
@@ -187,7 +230,10 @@ if __name__ == "__main__":
     v.add_argument("--out", required=True); v.add_argument("--target", default="largest", choices=["largest", "all", "match"])
     v.add_argument("--target-ref"); v.add_argument("--height", type=int, default=1080)
     v.add_argument("--bgm"); v.add_argument("--bg-volume", type=float, default=0.12); v.add_argument("--no-ambient", action="store_true")
+    v.add_argument("--swapper", default="iss-a", choices=["iss-a", "iss-b", "iss-c", "inswapper"])
+    v.add_argument("--restore", default="gfpgan", choices=["gfpgan", "gpen", "codeformer", "none"])
     v.add_argument("--start", type=float, default=0); v.add_argument("--duration", type=float, default=0)
     a = p.parse_args()
+    RESTORER = getattr(a, "restore", "gfpgan")
     if a.cmd == "sheet": make_sheet(load_refs(a.refs), a.out)
     else: swap_video(a)
