@@ -45,7 +45,11 @@ def load_refs(paths):
         if not fs:  # close-up crops: give the detector some context
             img, _ = pad(img); fs = faces(img)
         if not fs: print("no face found in", p); continue
-        out.append((p, img, fs[0]))
+        main = fs[0]; out.append((p, img, main))
+        for f in fs[1:]:  # character sheets: every other view of the same person
+            sim = float(np.dot(f.normed_embedding, main.normed_embedding))
+            if f.det_score > 0.5 and sim > 0.25: out.append((p, img, f))
+            print(f"  {os.path.basename(p)}: extra face sim={sim:.2f} {'used' if sim > 0.25 else 'skipped'}")
     if not out: sys.exit("No usable reference faces.")
     return out
 
@@ -159,11 +163,17 @@ def has_audio(path):
     return bool(r.stdout.strip())
 
 def swap_video(a):
-    refs = load_refs(a.refs); src = identity(refs)
     swapper = get_swapper(a.swapper)
-    target_emb = None
-    if a.target == "match":
-        tf = faces(cv2.imread(a.target_ref)); target_emb = tf[0].normed_embedding
+    pairs = []  # (target embedding in video, source identity)
+    if a.pair:
+        for ref, tgt in a.pair:
+            tf = load_refs([tgt])[0][2]
+            pairs.append((tf.normed_embedding, identity(load_refs([ref]))))
+            print(f"pair: {os.path.basename(ref)} -> face in {os.path.basename(tgt)}")
+    else:
+        src = identity(load_refs(a.refs))
+        if a.target == "match":
+            pairs.append((faces(cv2.imread(a.target_ref))[0].normed_embedding, src))
 
     cap = cv2.VideoCapture(a.video); fps = cap.get(cv2.CAP_PROP_FPS) or 30
     W, H = int(cap.get(3)), int(cap.get(4)); total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
@@ -184,10 +194,16 @@ def swap_video(a):
             big, padded = pad(frame, 0.35); fs = faces(big)
             if fs: frame = big
             else: padded = 0
-        if a.target == "largest": fs = fs[:1]
-        elif a.target == "match": fs = [f for f in fs if float(np.dot(f.normed_embedding, target_emb)) > 0.3]
-        for f in fs:
-            frame = swapper.get(frame, f, src, paste_back=True)
+        jobs = []
+        if pairs:  # each face -> the identity whose video face it matches best
+            for f in fs:
+                sims = [float(np.dot(f.normed_embedding, te)) for te, _ in pairs]
+                k = int(np.argmax(sims))
+                if sims[k] > a.match_threshold: jobs.append((f, pairs[k][1]))
+        else:
+            jobs = [(f, src) for f in (fs[:1] if a.target == "largest" else fs)]
+        for f, s_id in jobs:
+            frame = swapper.get(frame, f, s_id, paste_back=True)
             frame = restore(frame, f.kps)
         if padded: frame = frame[padded:padded+H, padded:padded+W]
         if (outW, outH) != (W, H):
@@ -197,12 +213,18 @@ def swap_video(a):
         if n % 25 == 0: print(f"frame {n}/{min(nmax, total)}", flush=True)
     cap.release(); enc.stdin.close(); enc.wait()
     dur = n / fps
+    if a.video_only:
+        run(["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-c", "copy", a.out])
+    else:
+        mux_audio(silent, a.video, a.start, dur, a)
+    print(f"done -> {a.out}  ({n} frames, {outW}x{outH} @ {fps:.2f}fps)")
 
-    # ---- audio: original (cleaned) + background bed ----
+def mux_audio(silent, audio_src, start, dur, a):
+    """Original audio (cleaned) + background bed, muxed onto the silent swapped video."""
     inputs, filters, mix = ["-i", silent], [], []
     idx = 1
-    if has_audio(a.video):
-        inputs += ["-ss", str(a.start), "-t", f"{dur:.3f}", "-i", a.video]
+    if has_audio(audio_src):
+        inputs += ["-ss", str(start), "-t", f"{dur:.3f}", "-i", audio_src]
         filters.append(f"[{idx}:a]highpass=f=70,afftdn=nf=-25,acompressor=threshold=-20dB:ratio=3,loudnorm=I=-16:TP=-1.5,aresample=48000[orig]"); mix.append("[orig]"); idx += 1
     if a.bgm:
         inputs += ["-stream_loop", "-1", "-i", a.bgm]
@@ -221,19 +243,29 @@ def swap_video(a):
              "-movflags", "+faststart", "-shortest", a.out])
     else:
         run(["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-c", "copy", "-movflags", "+faststart", a.out])
-    print(f"done -> {a.out}  ({n} frames, {outW}x{outH} @ {fps:.2f}fps)")
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); sp = p.add_subparsers(dest="cmd", required=True)
     s = sp.add_parser("sheet"); s.add_argument("--refs", nargs="+", required=True); s.add_argument("--out", required=True)
-    v = sp.add_parser("video"); v.add_argument("--video", required=True); v.add_argument("--refs", nargs="+", required=True)
+    v = sp.add_parser("video"); v.add_argument("--video", required=True); v.add_argument("--refs", nargs="+")
+    v.add_argument("--pair", nargs=2, action="append", metavar=("REF_SHEET", "TARGET_FACE"),
+                   help="repeatable: replace the video person shown in TARGET_FACE with the identity in REF_SHEET")
+    v.add_argument("--match-threshold", type=float, default=0.2)
     v.add_argument("--out", required=True); v.add_argument("--target", default="largest", choices=["largest", "all", "match"])
     v.add_argument("--target-ref"); v.add_argument("--height", type=int, default=1080)
     v.add_argument("--bgm"); v.add_argument("--bg-volume", type=float, default=0.12); v.add_argument("--no-ambient", action="store_true")
     v.add_argument("--swapper", default="iss-a", choices=["iss-a", "iss-b", "iss-c", "inswapper"])
     v.add_argument("--restore", default="gfpgan", choices=["gfpgan", "gpen", "codeformer", "none"])
     v.add_argument("--start", type=float, default=0); v.add_argument("--duration", type=float, default=0)
+    f = sp.add_parser("finish", help="add cleaned original audio + background bed to a silent (e.g. concatenated) video")
+    f.add_argument("--video", required=True); f.add_argument("--audio-from", required=True); f.add_argument("--out", required=True)
+    f.add_argument("--bgm"); f.add_argument("--bg-volume", type=float, default=0.12); f.add_argument("--no-ambient", action="store_true")
+    v.add_argument("--video-only", action="store_true", help="skip audio (for segment rendering; use 'finish' after concat)")
     a = p.parse_args()
     RESTORER = getattr(a, "restore", "gfpgan")
     if a.cmd == "sheet": make_sheet(load_refs(a.refs), a.out)
+    elif a.cmd == "finish":
+        d = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", a.video],
+                                 capture_output=True, text=True).stdout)
+        mux_audio(a.video, a.audio_from, 0, d, a)
     else: swap_video(a)
