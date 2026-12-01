@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Local face swap pipeline (CPU, free): InsightFace inswapper_128 + GFPGAN 1.4 restore,
+HD upscale, original audio kept + cleaned, optional ambient background bed.
+
+Usage:
+  python3 swap.py sheet  --refs r1.jpg r2.jpg ... --out sheet.jpg
+  python3 swap.py video  --video in.mp4 --refs r1.jpg r2.jpg ... --out out.mp4
+         [--target largest|all|match] [--target-ref person_in_video.jpg]
+         [--height 1080] [--bgm music.mp3] [--bg-volume 0.12] [--no-ambient]
+         [--start 0 --duration 0]   (preview a slice)
+"""
+import argparse, os, subprocess, sys, tempfile, types
+import cv2, numpy as np
+import insightface
+from insightface.app import FaceAnalysis
+import onnxruntime as ort
+
+MODELS = os.environ.get("FACESWAP_MODELS", "/root/faceswap-models")
+FFHQ_512 = np.array([[192.98138, 239.94708], [318.90277, 240.19360], [256.63416, 314.01935],
+                     [201.26117, 371.41043], [313.08905, 371.15118]], dtype=np.float32)
+
+_app = None
+def analyser():
+    global _app
+    if _app is None:
+        _app = FaceAnalysis(name="buffalo_l", providers=["CPUExecutionProvider"])
+        _app.prepare(ctx_id=-1, det_size=(640, 640))
+    return _app
+
+def faces(img):
+    return sorted(analyser().get(img), key=lambda f: -(f.bbox[2]-f.bbox[0])*(f.bbox[3]-f.bbox[1]))
+
+def pad(img, r=0.5):
+    p = int(max(img.shape[:2]) * r)
+    return cv2.copyMakeBorder(img, p, p, p, p, cv2.BORDER_REPLICATE), p
+
+def load_refs(paths):
+    out = []
+    for p in paths:
+        img = cv2.imread(p)
+        if img is None: print("skip unreadable", p); continue
+        fs = faces(img)
+        if not fs:  # close-up crops: give the detector some context
+            img, _ = pad(img); fs = faces(img)
+        if not fs: print("no face found in", p); continue
+        out.append((p, img, fs[0]))
+    if not out: sys.exit("No usable reference faces.")
+    return out
+
+def identity(refs):
+    """Average identity across all references, weighted toward frontal, sharp faces."""
+    embs, ws = [], []
+    for _, img, f in refs:
+        yaw = abs(float(f.pose[1])) if getattr(f, "pose", None) is not None else 0
+        w = float(f.det_score) * max(0.2, 1 - yaw / 60)
+        embs.append(f.normed_embedding * w); ws.append(w)
+    e = np.sum(embs, 0); e /= np.linalg.norm(e)
+    src = types.SimpleNamespace(normed_embedding=e, embedding=e * 22.0)
+    return src
+
+# ---------------- reference sheet ----------------
+def make_sheet(refs, out):
+    def yaw(f): return float(f.pose[1]) if getattr(f, "pose", None) is not None else 0
+    front = min(refs, key=lambda r: abs(yaw(r[2])))
+    side = max(refs, key=lambda r: abs(yaw(r[2])))
+    # full body: reference where the face is the smallest share of the image
+    full = min(refs, key=lambda r: (r[2].bbox[3]-r[2].bbox[1]) / r[1].shape[0])
+    H = 1200; tiles = []
+    for label, (p, img, f) in (("FULL", full), ("FRONT", front), ("SIDE", side)):
+        if label != "FULL":  # crop head & shoulders
+            x1, y1, x2, y2 = f.bbox; w, h = x2-x1, y2-y1; cx, cy = (x1+x2)/2, (y1+y2)/2
+            s = max(w, h) * 1.9
+            x1, y1 = int(max(0, cx-s/2)), int(max(0, cy-s*0.45)); x2, y2 = int(min(img.shape[1], cx+s/2)), int(min(img.shape[0], cy+s*0.6))
+            img = img[y1:y2, x1:x2]
+        img = cv2.resize(img, (int(img.shape[1]*H/img.shape[0]), H), interpolation=cv2.INTER_LANCZOS4)
+        img = enhance_all(img)
+        cv2.rectangle(img, (0, 0), (img.shape[1], 70), (20, 20, 20), -1)
+        cv2.putText(img, f"{label}  ({os.path.basename(p)})", (20, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.3, (255, 255, 255), 3)
+        tiles.append(img)
+    sheet = cv2.hconcat([cv2.copyMakeBorder(t, 0, 0, 10, 10, cv2.BORDER_CONSTANT, value=(255, 255, 255)) for t in tiles])
+    cv2.imwrite(out, sheet, [cv2.IMWRITE_JPEG_QUALITY, 95])
+    print("sheet ->", out, "| front:", front[0], "side:", side[0], "full:", full[0])
+
+# ---------------- restore ----------------
+_gfp = None
+def gfpgan():
+    global _gfp
+    if _gfp is None:
+        so = ort.SessionOptions(); so.log_severity_level = 3
+        _gfp = ort.InferenceSession(f"{MODELS}/gfpgan_1.4.onnx", so, providers=["CPUExecutionProvider"])
+    return _gfp
+
+def restore(frame, kps, blend=0.85):
+    M, _ = cv2.estimateAffinePartial2D(kps.astype(np.float32), FFHQ_512, method=cv2.LMEDS)
+    crop = cv2.warpAffine(frame, M, (512, 512), borderMode=cv2.BORDER_REFLECT)
+    x = (cv2.cvtColor(crop, cv2.COLOR_BGR2RGB).astype(np.float32) / 127.5 - 1).transpose(2, 0, 1)[None]
+    y = gfpgan().run(None, {"input": x})[0][0].transpose(1, 2, 0)
+    y = cv2.cvtColor(((np.clip(y, -1, 1) + 1) * 127.5).astype(np.uint8), cv2.COLOR_RGB2BGR)
+    y = cv2.addWeighted(y, blend, crop, 1 - blend, 0)
+    mask = np.zeros((512, 512), np.float32); cv2.rectangle(mask, (40, 40), (472, 472), 1, -1)
+    mask = cv2.GaussianBlur(mask, (0, 0), 24)
+    Mi = cv2.invertAffineTransform(M); h, w = frame.shape[:2]
+    back = cv2.warpAffine(y, Mi, (w, h), borderMode=cv2.BORDER_REPLICATE)
+    m = cv2.warpAffine(mask, Mi, (w, h))[..., None]
+    return (back * m + frame * (1 - m)).astype(np.uint8)
+
+def enhance_all(img):
+    for f in faces(img): img = restore(img, f.kps)
+    return img
+
+# ---------------- video ----------------
+def run(cmd): print("+", " ".join(cmd)); subprocess.run(cmd, check=True)
+
+def has_audio(path):
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", path], capture_output=True, text=True)
+    return bool(r.stdout.strip())
+
+def swap_video(a):
+    refs = load_refs(a.refs); src = identity(refs)
+    swapper = insightface.model_zoo.get_model(f"{MODELS}/inswapper_128.onnx", providers=["CPUExecutionProvider"])
+    target_emb = None
+    if a.target == "match":
+        tf = faces(cv2.imread(a.target_ref)); target_emb = tf[0].normed_embedding
+
+    cap = cv2.VideoCapture(a.video); fps = cap.get(cv2.CAP_PROP_FPS) or 30
+    W, H = int(cap.get(3)), int(cap.get(4)); total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    if a.start: cap.set(cv2.CAP_PROP_POS_MSEC, a.start * 1000)
+    nmax = int(a.duration * fps) if a.duration else total
+    outH = max(a.height, H) if a.height else H
+    outH -= outH % 2; outW = int(round(W * outH / H)); outW -= outW % 2
+    tmp = tempfile.mkdtemp(); silent = f"{tmp}/video.mp4"
+    enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{outW}x{outH}",
+                            "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "16",
+                            "-pix_fmt", "yuv420p", silent], stdin=subprocess.PIPE)
+    n = 0
+    while n < nmax:
+        ok, frame = cap.read()
+        if not ok: break
+        fs = faces(frame); padded = 0
+        if not fs:  # extreme close-up: retry with border, crop back after
+            big, padded = pad(frame, 0.35); fs = faces(big)
+            if fs: frame = big
+            else: padded = 0
+        if a.target == "largest": fs = fs[:1]
+        elif a.target == "match": fs = [f for f in fs if float(np.dot(f.normed_embedding, target_emb)) > 0.3]
+        for f in fs:
+            frame = swapper.get(frame, f, src, paste_back=True)
+            frame = restore(frame, f.kps)
+        if padded: frame = frame[padded:padded+H, padded:padded+W]
+        if (outW, outH) != (W, H):
+            frame = cv2.resize(frame, (outW, outH), interpolation=cv2.INTER_LANCZOS4)
+            frame = cv2.filter2D(frame, -1, np.array([[0, -.25, 0], [-.25, 2, -.25], [0, -.25, 0]]))  # light sharpen
+        enc.stdin.write(frame.tobytes()); n += 1
+        if n % 25 == 0: print(f"frame {n}/{min(nmax, total)}", flush=True)
+    cap.release(); enc.stdin.close(); enc.wait()
+    dur = n / fps
+
+    # ---- audio: original (cleaned) + background bed ----
+    inputs, filters, mix = ["-i", silent], [], []
+    idx = 1
+    if has_audio(a.video):
+        inputs += ["-ss", str(a.start), "-t", f"{dur:.3f}", "-i", a.video]
+        filters.append(f"[{idx}:a]highpass=f=70,afftdn=nf=-25,acompressor=threshold=-20dB:ratio=3,loudnorm=I=-16:TP=-1.5,aresample=48000[orig]"); mix.append("[orig]"); idx += 1
+    if a.bgm:
+        inputs += ["-stream_loop", "-1", "-i", a.bgm]
+        filters.append(f"[{idx}:a]atrim=0:{dur:.3f},aresample=48000,volume={a.bg_volume},afade=t=in:d={min(1.5, dur/3):.2f},afade=t=out:st={dur-min(2, dur/3):.3f}:d={min(2, dur/3):.2f}[bgm]"); mix.append("[bgm]"); idx += 1
+    elif not a.no_ambient:  # soft synthesized ambient pad
+        inputs += ["-f", "lavfi", "-t", f"{dur:.3f}", "-i",
+                   "anoisesrc=color=brown:amplitude=0.25,lowpass=f=600"]
+        inputs += ["-f", "lavfi", "-t", f"{dur:.3f}", "-i",
+                   "aevalsrc='0.18*sin(2*PI*110*t)*(0.6+0.4*sin(2*PI*0.1*t))+0.12*sin(2*PI*164.8*t)+0.1*sin(2*PI*220*t)':s=48000"]
+        filters.append(f"[{idx}:a][{idx+1}:a]amix=inputs=2:normalize=0,aresample=48000,aecho=0.8:0.7:400|800:0.3|0.2,volume={a.bg_volume},"
+                       f"afade=t=in:d={min(2, dur/3):.2f},afade=t=out:st={dur-min(2, dur/3):.3f}:d={min(2, dur/3):.2f}[amb]"); mix.append("[amb]"); idx += 2
+    if mix:
+        filters.append("".join(mix) + f"amix=inputs={len(mix)}:duration=first:normalize=0,alimiter=limit=0.95[aout]")
+        run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(filters),
+             "-map", "0:v", "-map", "[aout]", "-c:v", "copy", "-c:a", "aac", "-b:a", "320k", "-ar", "48000",
+             "-movflags", "+faststart", "-shortest", a.out])
+    else:
+        run(["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-c", "copy", "-movflags", "+faststart", a.out])
+    print(f"done -> {a.out}  ({n} frames, {outW}x{outH} @ {fps:.2f}fps)")
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(); sp = p.add_subparsers(dest="cmd", required=True)
+    s = sp.add_parser("sheet"); s.add_argument("--refs", nargs="+", required=True); s.add_argument("--out", required=True)
+    v = sp.add_parser("video"); v.add_argument("--video", required=True); v.add_argument("--refs", nargs="+", required=True)
+    v.add_argument("--out", required=True); v.add_argument("--target", default="largest", choices=["largest", "all", "match"])
+    v.add_argument("--target-ref"); v.add_argument("--height", type=int, default=1080)
+    v.add_argument("--bgm"); v.add_argument("--bg-volume", type=float, default=0.12); v.add_argument("--no-ambient", action="store_true")
+    v.add_argument("--start", type=float, default=0); v.add_argument("--duration", type=float, default=0)
+    a = p.parse_args()
+    if a.cmd == "sheet": make_sheet(load_refs(a.refs), a.out)
+    else: swap_video(a)
