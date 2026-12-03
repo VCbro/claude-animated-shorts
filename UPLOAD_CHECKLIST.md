@@ -81,7 +81,7 @@ Built (film.js, voice, sound, youtube.txt are in the repo) but **not rendered ye
 | [ ] | K3 | 🚢 शैकलटन: बर्फ़ में फँसा जहाज़ (✅ बना, 49 s: `shackleton/deliver/shackleton_kissa.mp4`) | `shackleton` |
 | [ ] | K4 | 🐒 भीम और हनुमान की पूँछ (✅ बना, 49 s: `bhim/deliver/bhim_kissa.mp4`) | `bhim` |
 | [ ] | K5 | 🏹 बर्बरीक → खाटू श्याम (✅ बना, 49 s: `barbarik/deliver/barbarik_kissa.mp4`) | `barbarik` |
-| [ ] | K6 | ➗ रामानुजन और 1729 | `ramanujan` |
+| [ ] | K6 | ➗ रामानुजन और 1729 (✅ बना, 49 s: `ramanujan/deliver/ramanujan_kissa.mp4`) | `ramanujan` |
 | [ ] | K7 | 💀 रूपकुंड: कंकालों की झील | `roopkund` |
 | [ ] | K8 | 🐕 हाचिको | `hachiko` |
 
