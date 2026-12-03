@@ -83,7 +83,7 @@ Built (film.js, voice, sound, youtube.txt are in the repo) but **not rendered ye
 | [ ] | K5 | 🏹 बर्बरीक → खाटू श्याम (✅ बना, 49 s: `barbarik/deliver/barbarik_kissa.mp4`) | `barbarik` |
 | [ ] | K6 | ➗ रामानुजन और 1729 (✅ बना, 49 s: `ramanujan/deliver/ramanujan_kissa.mp4`) | `ramanujan` |
 | [ ] | K7 | 💀 रूपकुंड: कंकालों की झील (✅ बना, 49 s: `roopkund/deliver/roopkund_kissa.mp4`) | `roopkund` |
-| [ ] | K8 | 🐕 हाचिको | `hachiko` |
+| [ ] | K8 | 🐕 हाचिको (✅ बना, 49 s: `hachiko/deliver/hachiko_kissa.mp4`) | `hachiko` |
 
 To resume, render each in turn (about 2 hours each; already-finished segments are skipped):
 `cd videos && NSUB=3 RSC=0.72 _cine/render_segs.sh $PWD/<name> 49.4`
