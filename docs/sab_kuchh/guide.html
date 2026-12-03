@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><title>Claude Sab Kuchh: Guide</title>
+<style>
+@font-face{font-family:B;src:url(font/baloo-2-devanagari-400-normal.woff2);font-weight:400}
+@font-face{font-family:B;src:url(font/baloo-2-latin-400-normal.woff2);font-weight:400}
+@font-face{font-family:B;src:url(font/baloo-2-devanagari-700-normal.woff2);font-weight:700}
+@font-face{font-family:B;src:url(font/baloo-2-latin-700-normal.woff2);font-weight:700}
+@font-face{font-family:B;src:url(font/baloo-2-devanagari-800-normal.woff2);font-weight:800}
+@font-face{font-family:B;src:url(font/baloo-2-latin-800-normal.woff2);font-weight:800}
+@page{size:A4;margin:14mm 14mm 16mm}
+body{font-family:B,sans-serif;font-size:11.5pt;line-height:1.45;color:#1d2330}
+h1{font-size:28pt;margin:0 0 4px;color:#c2410c;font-weight:800}
+h2{font-size:17pt;margin:22px 0 8px;padding:4px 12px;background:#fff1e6;border-left:6px solid #ea580c;border-radius:4px;font-weight:800;break-after:avoid}
+h3{font-size:13pt;margin:14px 0 4px;color:#9a3412;font-weight:700;break-after:avoid}
+.sub{color:#5b6476;font-size:12pt}
+table{border-collapse:collapse;width:100%;margin:6px 0 10px;font-size:10.5pt}
+th,td{border:1px solid #e3d3c4;padding:3px 7px;text-align:left;vertical-align:top}
+th{background:#fde7d4;font-weight:700}
+tr{break-inside:avoid}
+code,.mono{font-family:'DejaVu Sans Mono',monospace;font-size:9.5pt;background:#f3f4f6;padding:0 3px;border-radius:3px}
+pre{font-family:'DejaVu Sans Mono',monospace;font-size:9pt;background:#f8fafc;border:1px solid #e5e7eb;padding:8px 10px;border-radius:6px;line-height:1.35;white-space:pre-wrap}
+.box{border:2px solid #ea580c;border-radius:10px;padding:8px 14px;margin:10px 0;background:#fffaf5;break-inside:avoid}
+.green{border-color:#16a34a;background:#f3fbf5}
+ol li,ul li{margin:2px 0}
+.cover{height:250mm;display:flex;flex-direction:column;justify-content:center;break-after:page}
+.cover h1{font-size:40pt}
+.big{font-size:15pt}
+</style></head><body>
+
+<div class="cover">
+  <h1>Claude Sab Kuchh</h1>
+  <div class="big">KaiseChaltaHai3D + Kissa Dastak: sabhi videos, scripts, voice aur gyaan ek jagah</div>
+  <p class="sub">Bana: 3 December 2026</p>
+  <div class="box">
+    <b>Is PDF mein:</b>
+    <ol>
+      <li>ZIP kaise kholein, taaki sab ek folder mein sahi jagah aaye</li>
+      <li>Folder ka naksha</li>
+      <li>Sabhi videos ki poori list</li>
+      <li>Channel kyon nahi badh raha: kya karein</li>
+      <li>Upload ka plan</li>
+      <li>Nayi video kaise banwayein</li>
+    </ol>
+  </div>
+</div>
+
+<h2>1. ZIP kaise kholein</h2>
+<div class="box green">
+<b>Sabse aasaan tareeka:</b>
+<ol>
+  <li>Saari ZIP files aur <code>SAB_ZIP_KHOLO.bat</code> ko <b>ek hi folder</b> mein rakhiye, jaise <code>D:\3d claude\Sourse Claude</code>.</li>
+  <li><code>SAB_ZIP_KHOLO.bat</code> par double-click kijiye.</li>
+  <li>Saari ZIP apne aap khul jayengi aur ek folder <code>Claude_Sab_Kuchh</code> banega. Har cheez apni sahi jagah par hogi.</li>
+</ol>
+</div>
+<p><b>Haath se kholna ho to:</b> ZIP par right-click → <b>Extract All…</b>. Jo path dikhe, uske aakhir se ZIP ka naam hata dijiye, taaki sirf <code>D:\3d claude\Sourse Claude</code> bache. Phir Extract dabaiye. Har ZIP ke andar pehle se <code>Claude_Sab_Kuchh\…</code> ka dhaancha hai, isliye sab ek hi folder mein jud jata hai. 7-Zip ya WinRAR mein <b>"Extract Here"</b> se bhi yahi hoga.</p>
+<p>Agar koi ZIP do baar khul jaye to bhi koi nuksaan nahi hai: wahi file dobara likh di jaati hai.</p>
+
+<h2>2. Folder ka naksha</h2>
+<pre>Claude_Sab_Kuchh\
+├─ 00_PEHLE_YE_PADHO.txt
+├─ 00_Gyaan_Guide.pdf            ← yahi PDF
+├─ 01_KaiseChaltaHai3D\
+│  ├─ A_Naye_3D_Shorts\          ← 10 naye 3D shorts (GPS … Pamban)
+│  ├─ B_Science_Shorts\          ← machchhar, fridge, cooker, ATM…
+│  └─ C_Lambi_Documentary_16x9\  ← Vikrant, Chenab, Rail, Chandrayaan…
+├─ 02_Kissa_Dastak\
+│  ├─ A_Kissa_K1-K8\             ← Neerja … Hachiko (49 s har ek)
+│  └─ B_Purani_Story_Shorts_3D\  ← Angoothi, Chile, Arunima… (8)
+├─ 03_Alag_Videos\               ← English / bina awaaz / clip / preview
+├─ 04_Scripts_Aur_Voice\         ← saari scripts (txt) aur voice (mp3)
+└─ 05_Source_Code\               ← poora project code (three.js films)</pre>
+<p>Har video ke folder mein aam taur par ye hota hai: <b>MP4</b> (video), <b>youtube.txt</b> (title, description, tags), <b>thumbnail.jpg</b>, <b>film_hi.srt</b> (subtitles), <b>script_hi.txt</b> (script) aur <b>photo_credits.txt</b> (asli photos ka credit; description mein daal dein).</p>
+
+<h2>3. Sabhi videos ki poori list</h2>
+<h3>01 KaiseChaltaHai3D · A: Naye 3D Shorts (9:16)</h3>
+<table><tr><th>#</th><th>Video</th><th>Lambai</th></tr>
+<tr><td>01</td><td>GPS aapko kaise dhoondhta hai</td><td>60 s</td></tr>
+<tr><td>02</td><td>Kohre mein plane kaise utarta hai</td><td>52 s</td></tr>
+<tr><td>03</td><td>Pandubbi kaise doobti aur upar aati hai</td><td>53 s</td></tr>
+<tr><td>04</td><td>Kavach: train ki takkar kaise rukti hai</td><td>52 s</td></tr>
+<tr><td>05</td><td>UPI: 2 second mein paisa kaise pahunchta hai</td><td>52 s</td></tr>
+<tr><td>06</td><td>Bina driver ki Metro</td><td>52 s</td></tr>
+<tr><td>07</td><td>MRI machine ke andar</td><td>52 s</td></tr>
+<tr><td>08</td><td>EV battery mein aag kyon</td><td>52 s</td></tr>
+<tr><td>09</td><td>Fighter jet ki ejection seat</td><td>50 s</td></tr>
+<tr><td>10</td><td>Pamban bridge: samudra par uthne wala pul</td><td>50 s</td></tr>
+</table>
+<h3>01 KaiseChaltaHai3D · B: Science Shorts</h3>
+<table><tr><th>#</th><th>Video</th><th>Lambai</th></tr>
+<tr><td>01</td><td>Machchhar</td><td>36 s</td></tr>
+<tr><td>02</td><td>Fridge</td><td>34 s</td></tr>
+<tr><td>03</td><td>Pressure cooker</td><td>37 s</td></tr>
+<tr><td>04</td><td>Jahaz kaise tairta hai</td><td>31 s</td></tr>
+<tr><td>05</td><td>Car par bijli (3D)</td><td>27 s</td></tr>
+<tr><td>06</td><td>Car par bijli (2D)</td><td>37 s</td></tr>
+<tr><td>07</td><td>Car par bijli (3D studio)</td><td>37 s</td></tr>
+<tr><td>08</td><td>ATM ke andar</td><td>39 s</td></tr>
+<tr><td>09</td><td>Petrol ka safar</td><td>83 s</td></tr>
+</table>
+<h3>01 KaiseChaltaHai3D · C: Lambi Documentary (16:9)</h3>
+<table><tr><th>#</th><th>Video</th><th>Lambai</th><th>Saath mein</th></tr>
+<tr><td>01</td><td>INS Vikrant (Hindi)</td><td>4:55</td><td>thumbs</td></tr>
+<tr><td>02</td><td>Chenab bridge</td><td>4:26</td><td>thumbs</td></tr>
+<tr><td>03</td><td>Rail ka jadu</td><td>4:08</td><td>3 shorts: brake, power, steering</td></tr>
+<tr><td>04</td><td>Chandrayaan-3</td><td>3:21</td><td>3 shorts: landing, pole, route</td></tr>
+<tr><td>05</td><td>Bijli (Vijli)</td><td>7:47</td><td>thumbs</td></tr>
+</table>
+<h3>02 Kissa Dastak · A: Kissa K1–K8 (har ek 49 s)</h3>
+<table><tr><th>#</th><th>Kahani</th></tr>
+<tr><td>K1</td><td>Neerja Bhanot</td></tr>
+<tr><td>K2</td><td>Apollo 13</td></tr>
+<tr><td>K3</td><td>Shackleton: barf mein phansa jahaz</td></tr>
+<tr><td>K4</td><td>Bhim aur Hanuman ki poonch</td></tr>
+<tr><td>K5</td><td>Barbarik → Khatu Shyam</td></tr>
+<tr><td>K6</td><td>Ramanujan aur 1729</td></tr>
+<tr><td>K7</td><td>Roopkund: kankalon ki jheel</td></tr>
+<tr><td>K8</td><td>Hachiko</td></tr>
+</table>
+<h3>02 Kissa Dastak · B: Purani Story Shorts (3D)</h3>
+<table><tr><th>#</th><th>Kahani</th><th>Lambai</th></tr>
+<tr><td>01</td><td>Hanuman aur Ram ki hazaron angoothiyan</td><td>63 s</td></tr>
+<tr><td>02</td><td>Chile ke 33 mazdoor</td><td>65 s</td></tr>
+<tr><td>03</td><td>Arunima Sinha</td><td>63 s</td></tr>
+<tr><td>04</td><td>Thailand gufa rescue</td><td>68 s</td></tr>
+<tr><td>05</td><td>Dashrath Manjhi</td><td>72 s</td></tr>
+<tr><td>06</td><td>Hichki</td><td>49 s</td></tr>
+<tr><td>07</td><td>Pilot: plane ke bahar</td><td>58 s</td></tr>
+<tr><td>08</td><td>Rocket cycle par</td><td>47 s</td></tr>
+</table>
+<h3>03 Alag Videos (jo upar ki dono channel mein seedha fit nahi)</h3>
+<table><tr><th>#</th><th>Video</th><th>Kyon alag</th></tr>
+<tr><td>01</td><td>Spider origin (English, 3:25)</td><td>English mein hai</td></tr>
+<tr><td>02</td><td>INS Vikrant (English, 5:08)</td><td>English version</td></tr>
+<tr><td>03</td><td>Airbag (English, 51 s)</td><td>English mein hai</td></tr>
+<tr><td>04</td><td>Bullet physics (30 s)</td><td>Bina awaaz ka</td></tr>
+<tr><td>05</td><td>What happened (clip, 34 s)</td><td>Ek clip</td></tr>
+<tr><td>06</td><td>Petrol ka safar: preview</td><td>Sirf preview</td></tr>
+</table>
+<p><b>Kul:</b> 22 KaiseChaltaHai3D videos aur 6 documentary shorts, 16 Kissa Dastak videos, aur 6 alag videos.</p>
+<p><b>04_Scripts_Aur_Voice</b> mein ye hai:</p>
+<ul>
+  <li>Kissa Dastak aur KaiseChaltaHai3D ki saari scripts.</li>
+  <li>ElevenLabs ki voice MP3: har kahani alag-alag, aur poori MP3 bhi.</li>
+  <li>Aage ki scripts: Bijli ghar tak, Hawai jahaz.</li>
+  <li>Adhoore projects ki voice: water motor, bike engine, submersible pump, Diljit part 1 aur 2.</li>
+</ul>
+
+<h2>4. Channel kyon nahi badh raha: kya karein</h2>
+<div class="box">
+<b>Sabse zaroori baat:</b> Shorts mein pehla 1 second hi sab kuchh hai. YouTube Studio → video → Analytics mein <b>"Viewed vs Swiped away"</b> dekhiye. Agar 60% se kam log dekh rahe hain, to problem hook mein hai, video ki quality mein nahi.
+</div>
+<ol>
+  <li><b>Ek channel, ek vishay.</b> KaiseChaltaHai3D par sirf "kaise chalta hai" wali videos daaliye, aur Kissa Dastak par sirf kahaniyan. Mix karne se YouTube samajh nahi pata ki video kise dikhaye.</li>
+  <li><b>Chhoti Shorts: 25–40 second.</b> Poori dekhi gayi chhoti video ko YouTube zyada aage badhata hai. 49 s ki video mein bhi pehle 3 second mein sawaal hona chahiye.</li>
+  <li><b>Roz ek video, ek hi samay par.</b> Ek saath 8 video mat daaliye. Shaam 6–8 baje ka samay aksar achha rehta hai.</li>
+  <li><b>Title ek sawaal ya jhatka ho,</b> jaise "Ye kutta 10 saal tak roz station kyon gaya?" Sirf "Hachiko ki kahani" jaisa title kam chalta hai.</li>
+  <li><b>Trending vishay pakdiye.</b> Khabar mein jo hai (naya pul, naya mission, koi ghatna), uski "kaise chalta hai" video 1–2 din mein daaliye.</li>
+  <li><b>Comments ka jawab dijiye</b> aur pin karke ek sawaal poochhiye, jaise "Agli kahani kaunsi chahiye?"</li>
+  <li><b>Mass-produced na lage.</b> Har video mein kuchh naya rakhiye: apni awaaz, ek naya visual ya ek mazedaar fact.</li>
+  <li><b>Lambi documentary alag playlist mein</b> daaliye, aur uske shorts mein "poori video dekhein" ka link (Related video) lagaiye.</li>
+  <li><b>30 din tak lagatar</b> daaliye, phir numbers dekhkar badliye. Ek-do hafte mein natija mat aankiye.</li>
+</ol>
+
+<h2>5. Upload ka plan (Kissa Dastak K3–K8)</h2>
+<table><tr><th>Din</th><th>Video</th><th>Title ka idea</th></tr>
+<tr><td>1</td><td>K3 Shackleton</td><td>Barf mein 22 mahine phanse 28 log… ek bhi nahi mara!</td></tr>
+<tr><td>2</td><td>K4 Bhim–Hanuman</td><td>Bhim ek poonch tak nahi utha paye… kyon?</td></tr>
+<tr><td>3</td><td>K5 Barbarik</td><td>3 baan mein poora Mahabharat khatam kar deta ye yoddha</td></tr>
+<tr><td>4</td><td>K6 Ramanujan</td><td>Taxi number 1729 mein kya khaas tha?</td></tr>
+<tr><td>5</td><td>K7 Roopkund</td><td>Himalaya ki jheel mein sainkdon kankal… kiske?</td></tr>
+<tr><td>6</td><td>K8 Hachiko</td><td>Ye kutta 10 saal tak station par intezaar karta raha</td></tr>
+</table>
+<p>Har video ka poora title, description aur tags uske folder ki <code>youtube.txt</code> mein hai. Asli photos ka credit <code>photo_credits.txt</code> se description ke neeche jod dein.</p>
+
+<h2>6. Nayi video kaise banwayein</h2>
+<ol>
+  <li><b>Script:</b> 120–140 shabd = lagbhag 45 second. Pehli line mein sawaal ya jhatka ho.</li>
+  <li><b>Voice:</b> ElevenLabs se MP3 banaiye. Kai kahaniyan ek MP3 mein bhi bhej sakte hain, Claude unhe alag kar leta hai.</li>
+  <li><b>Claude ko bhejiye:</b> MP3 + likhiye kaunse channel ke liye hai, aur koi khaas maang (jaise "raat ke scene mein taare", "asli photos").</li>
+  <li><b>Claude kya deta hai:</b> MP4 (1080×1920), thumbnail.jpg, youtube.txt. Har video ki render mein lagbhag 2 ghante lagte hain.</li>
+  <li><b>Source code</b> (05_Source_Code) mein har video ka <code>film.js</code> hai. Usse kabhi bhi wahi video thode badlav ke saath dobara ban sakti hai.</li>
+</ol>
+<div class="box green"><b>Yaad rakhein:</b> MP4 files GitHub par nahi hain (bahut badi hain). Isliye in ZIP files ko sambhal kar rakhiye. Ek copy Google Drive ya pen drive mein bhi rakh lijiye.</div>
+</body></html>

@@ -1,0 +1,28 @@
+CLAUDE SAB KUCHH: PEHLE YE PADHO
+================================
+
+1) Saari ZIP files aur SAB_ZIP_KHOLO.bat ek hi folder mein rakhiye
+   (jaise D:\3d claude\Sourse Claude).
+2) SAB_ZIP_KHOLO.bat par double-click kijiye.
+   Sab ZIP khul kar ek folder "Claude_Sab_Kuchh" banega.
+   Haath se kholna ho to: ZIP par right-click > Extract All > path se ZIP ka
+   naam hata dijiye > Extract.
+
+FOLDER
+------
+01_KaiseChaltaHai3D\
+   A_Naye_3D_Shorts\          10 naye 3D shorts (GPS ... Pamban)
+   B_Science_Shorts\          9 science shorts
+   C_Lambi_Documentary_16x9\  5 lambi documentary (+ 6 shorts unke andar)
+02_Kissa_Dastak\
+   A_Kissa_K1-K8\             8 kahaniyan, 49 s har ek
+   B_Purani_Story_Shorts_3D\  8 purani story shorts
+03_Alag_Videos\               English / bina awaaz / clip / preview (6)
+04_Scripts_Aur_Voice\         scripts (txt) + ElevenLabs voice (mp3)
+05_Source_Code\               poora project code
+
+Har video folder mein: MP4, youtube.txt (title/description/tags),
+thumbnail.jpg, film_hi.srt (subtitles), script_hi.txt, photo_credits.txt
+
+Poori list, channel badhane ke tips aur upload plan:
+00_Gyaan_Guide.pdf
