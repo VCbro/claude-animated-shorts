@@ -88,3 +88,9 @@ Built (film.js, voice, sound, youtube.txt are in the repo) but **not rendered ye
 To resume, render each in turn (about 2 hours each; already-finished segments are skipped):
 `cd videos && NSUB=3 RSC=0.72 _cine/render_segs.sh $PWD/<name> 49.4`
 then mux `out/seg/s0..s5` with `audio/mix.wav` into `deliver/<name>_kissa.mp4`.
+
+## KaiseChaltaHai3D — lambi documentary (16:9)
+
+| Upload | Video | Folder |
+|---|---|---|
+| [ ] | 🔴 मंगलयान: पहली ही कोशिश में मंगल तक (✅ बना, 6:06, 1920×1080: `mangalyaan/deliver/mangalyaan.mp4`, thumb1–3, `youtube.txt`, `film_hi.srt`) | `mangalyaan` |
