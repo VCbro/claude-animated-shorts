@@ -8,7 +8,7 @@
 //   CLEAN (48000,0,-8000) clean room, craft being built                           ST   (56000,0,-8000) dark studio: turntable, x-ray, rockets, note
 import { THREE, V, TAU, W, H, film, scene, renderer, sky, mat, add, group, particles, clamp, lerp, seg, smooth, easeOut, easeInOut, backOut, hash, fbm, vnoise } from './cine.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { scientist, cleanSuit, kid } from './toon.js';
+import { makeHuman } from './human.js';
 
 const A = await (await fetch('out/anchors.json')).json();
 const a = (k) => { if (A[k] === undefined) throw new Error('anchor ' + k); return A[k]; };
@@ -72,6 +72,7 @@ function fresnel(color, power = 3, k = 1, back = false) {
     vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
     fragmentShader: `uniform vec3 c; uniform float p, k; varying vec3 vN; varying vec3 vV; void main(){ float f = 1.0 - abs(dot(normalize(vN), normalize(vV))); ${back ? 'f = pow(clamp(f*1.0,0.0,1.0), p) * 1.6;' : 'f = pow(f, p);'} gl_FragColor = vec4(c * f * k, 1.0); }` });
 }
+const MARS_REAL = await new Promise((r) => new THREE.TextureLoader().load('img/mars.jpg', (tx) => { tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; r(tx); }, undefined, () => r(null)));
 const MARS_TEX = (() => { const w = 2048, h = 1024, c = cv(w, h), g = c.getContext('2d'), d = g.createImageData(w, h), b = cv(w, h), bg = b.getContext('2d'), bd = bg.createImageData(w, h);
   const per = (fx, u, v) => lerp(fx(u, v), fx(u - w, v), u / w);   // seamless in longitude
   const cr = []; for (let i = 0; i < 260; i++) cr.push([hash(i * 3.7) * w, h * (0.25 + 0.7 * Math.pow(hash(i * 1.9), 0.8)), 4 + 34 * Math.pow(hash(i * 5.3), 3)]);
@@ -90,7 +91,7 @@ const MARS_TEX = (() => { const w = 2048, h = 1024, c = cv(w, h), g = c.getConte
   g.putImageData(d, 0, 0); bg.putImageData(bd, 0, 0); const t = tex(c), bt = new THREE.CanvasTexture(b); bt.anisotropy = 8; return { map: t, bump: bt }; })();
 function makeMars(r, parent = scene) {
   const g = new THREE.Group(); parent.add(g);
-  const m = add(new THREE.SphereGeometry(r, 128, 64), new THREE.MeshStandardMaterial({ map: MARS_TEX.map, bumpMap: MARS_TEX.bump, bumpScale: 2.2, roughness: 0.97, metalness: 0 }), 0, 0, 0, g); m.castShadow = false;
+  const m = add(new THREE.SphereGeometry(r, 128, 64), new THREE.MeshStandardMaterial({ map: MARS_REAL || MARS_TEX.map, bumpMap: MARS_TEX.bump, bumpScale: 1.4, roughness: 0.97, metalness: 0 }), 0, 0, 0, g); m.castShadow = false;
   add(new THREE.SphereGeometry(r * 1.035, 64, 32), fresnel(HDR(1.0, 0.5, 0.3), 3.2, 0.55, true), 0, 0, 0, g, false);
   add(new THREE.SphereGeometry(r * 1.004, 64, 32), fresnel(HDR(1.0, 0.55, 0.35), 2.5, 0.35), 0, 0, 0, g, false);
   g.userData.surf = m; return g;
@@ -238,21 +239,25 @@ const sideC = cv(800, 600), sideG = sideC.getContext('2d'), sideT = tex(sideC);
 for (const x of [-12.5, 12.5]) add(new THREE.PlaneGeometry(5.6, 4.2), new THREE.MeshBasicMaterial({ map: sideT }), x, 4.4, -10.8, crRoom, false);
 const crLight = new THREE.PointLight(0x6fa0ff, 70, 34, 1.4); crLight.position.set(0, 5, -6); crRoom.add(crLight);
 const crWarm = new THREE.PointLight(0xffc890, 40, 30, 1.4); crWarm.position.set(0, 6, 8); crRoom.add(crWarm);
+const crFill = new THREE.PointLight(0xfff2e6, 12, 14, 1.2); crFill.position.set(0, 2.6, 12.5); crRoom.add(crFill);
 const consoleM = mat(0x2a303c, 0.5, 0.4), monM = new THREE.MeshBasicMaterial({ color: HDR(0.25, 0.7, 1.2) });
 const PEOPLE = [];   // { std, alt, k }
 const ROWS = [[-5, 1.0], [0, 0.0], [5, -1.0]];
 for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) { const x = -10 + i * 4, z = ROWS[r][0];
   add(new THREE.BoxGeometry(3.4, 1.0, 1.0), consoleM, x, 0.5, z, crRoom); const mm = add(new THREE.PlaneGeometry(0.9, 0.55), monM, x - 0.6, 1.45, z - 0.25, crRoom, false); mm.rotation.x = -0.2; const m2 = add(new THREE.PlaneGeometry(0.9, 0.55), monM, x + 0.6, 1.45, z - 0.25, crRoom, false); m2.rotation.x = -0.2;
   add(new THREE.BoxGeometry(1.0, 0.6, 0.06), mat(0x111111, 0.5), x - 0.6, 1.45, z - 0.28, crRoom).rotation.x = -0.2; add(new THREE.BoxGeometry(1.0, 0.6, 0.06), mat(0x111111, 0.5), x + 0.6, 1.45, z - 0.28, crRoom).rotation.x = -0.2; }
-const COLS_F = ['#c8285a', '#2a8a5a', '#f4b62e', '#7a3a9a', '#e2582e', '#2a6ad8'], COLS_M = ['#cfe0f4', '#f4f4f0', '#d8eadc', '#e8dcc8', '#bcd0ea'];
-{ let q = 0; for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) { if (hash(q * 3.3) < 0.18) { q++; continue; } const female = hash(q * 7.1) < 0.45, c = female ? COLS_F[q % 6] : COLS_M[q % 5], sk = ['#b07a52', '#8a5a3a', '#c48a5e'][q % 3], gl = hash(q * 2.2) < 0.3;
-  const x = -10 + i * 4 + (hash(q) - 0.5) * 0.6, z = ROWS[r][0] + 0.85;
-  const std = await cutout(scientist({ female, c, sk, pose: hash(q * 5.5) < 0.5 ? 'worry' : 'stand', glasses: gl }), { h: 1.72, res: 520, parent: crRoom });
-  const alt = await cutout(scientist({ female, c, sk, pose: hash(q * 1.7) < 0.6 ? 'cheer' : 'clap', glasses: gl }), { h: 1.72, res: 520, parent: crRoom });
-  for (const o of [std, alt]) { o.position.set(x, 0, z); o.rotation.y = Math.PI; }
-  PEOPLE.push({ std, alt, k: q }); q++; } }
-// hero group of women scientists in sarees, front of the room (for the famous celebration)
-const WOMEN = []; for (let i = 0; i < 5; i++) { const o = await cutout(scientist({ female: true, c: COLS_F[(i * 2 + 1) % 6], sk: ['#b07a52', '#8a5a3a', '#c48a5e'][i % 3], pose: i % 2 ? 'cheer' : 'clap', glasses: i === 2 }), { h: 1.68, res: 620, parent: crRoom }); o.position.set(-3.2 + i * 1.6, 0, 8.6 + (i % 2) * 0.4); WOMEN.push(o); }
+const COLS_F = [0xa8203e, 0x1e6e48, 0xc0581a, 0x5e2a7a, 0xb02a24, 0x23529a], COLS_M = [0xdfe8f2, 0xf4f4f0, 0xd8eadc, 0xe8dcc8, 0xbcd0ea, 0xcfd8e8], SKINS = [0x9a6a48, 0x7a5034, 0xb0805a, 0x8a5a3a];
+const chairM = mat(0x22262e, 0.5, 0.3);
+{ let q = 0; for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) { if (hash(q * 3.3) < 0.18) { q++; continue; } const female = hash(q * 7.1) < 0.45;
+  const x = -10 + i * 4 + (hash(q) - 0.5) * 0.6, z = ROWS[r][0] + 0.75;
+  const hm = makeHuman({ kind: female ? 'woman' : 'man', shirt: COLS_M[q % 6], saree: COLS_F[q % 6], skin: SKINS[q % 4], glasses: hash(q * 2.2) < 0.3, seed: q, pants: [0x2e3440, 0x3a3020, 0x202830][q % 3] });
+  hm.g.position.set(x, 0, z); hm.g.rotation.y = Math.PI; crRoom.add(hm.g);
+  const ch = new THREE.Group(); ch.position.set(x, 0, z + 0.12); crRoom.add(ch); add(new THREE.BoxGeometry(0.5, 0.08, 0.5), chairM, 0, 0.46, 0, ch); add(new THREE.BoxGeometry(0.5, 0.6, 0.07), chairM, 0, 0.8, 0.25, ch); add(new THREE.CylinderGeometry(0.03, 0.03, 0.42, 8), chairM, 0, 0.22, 0, ch); add(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 16), chairM, 0, 0.03, 0, ch);
+  PEOPLE.push({ h: hm, ch, k: q, cheerPose: hash(q * 1.7) < 0.6 ? 'cheer' : 'clap' }); q++; } }
+// ceiling light panels (soft practicals)
+for (let x = -12; x <= 12; x += 6) for (let z = -6; z <= 8; z += 7) add(new THREE.BoxGeometry(3, 0.06, 0.8), new THREE.MeshBasicMaterial({ color: HDR(1.1, 1.15, 1.25) }), x, 8.9, z, crRoom, false);
+// hero group of women scientists in sarees, front of the room (the famous celebration)
+const WOMEN = []; for (let i = 0; i < 5; i++) { const hm = makeHuman({ kind: 'woman', saree: COLS_F[(i * 2 + 1) % 6], skin: SKINS[i % 4], glasses: i === 2, seed: 40 + i }); hm.g.position.set(-3.2 + i * 1.6, 0, 8.6 + (i % 2) * 0.4); crRoom.add(hm.g); WOMEN.push(hm); }
 const flashes = [...Array(5)].map(() => sprite(HDR(4, 4, 4), 0.001, crRoom));
 function drawScreens(t) {
   const g = scrG, w = 1600, h = 600; g.fillStyle = '#04070d'; g.fillRect(0, 0, w, h);
@@ -337,7 +342,7 @@ for (let i = 0; i < 9; i++) add(new THREE.IcosahedronGeometry(2.4 + hash(i) * 1.
 const swPivot = new THREE.Group(); swPivot.position.set(0.5, 6.2, 0); swG.add(swPivot);
 for (const x of [-0.7, 0.7]) add(new THREE.CylinderGeometry(0.03, 0.03, 4.6, 6), mat(0xc8a878, 0.9), x, -2.3, 0, swPivot);
 add(new THREE.BoxGeometry(1.7, 0.12, 0.6), mat(0x8a5a2a, 0.8), 0, -4.6, 0, swPivot);
-const kidC = await cutout(kid(), { h: 1.25, res: 600, parent: swPivot }); kidC.position.set(0, -4.85, 0.05);
+const kidH = makeHuman({ kind: 'kid', shirt: 0xff8a1a, pants: 0x2a4a8a, skin: 0x9a6a48, seed: 77 }); swPivot.add(kidH.g); kidH.g.position.set(0, -4.55, 0.02); kidH.pose('swing', 0, 0);
 for (let i = 0; i < 40; i++) add(new THREE.SphereGeometry(0.1, 6, 4), new THREE.MeshStandardMaterial({ color: [0xff5a8a, 0xffd23a, 0xffffff][i % 3] }), (hash(i) - 0.5) * 20, 0.1, (hash(i * 3) - 0.5) * 14 + 3, swG, false);
 const swingAng = (t) => { const s0 = a('swing'); if (t < s0) return 0; const tt = t - s0, amp = Math.min(1.05, 0.18 + 0.2 * Math.floor(tt / 1.6) + 0.12 * ((tt % 1.6) / 1.6)); return amp * Math.sin(tt * TAU / 1.6); };
 
@@ -379,7 +384,7 @@ const clLight = new THREE.PointLight(0xffffff, 40, 40, 1.4); clLight.position.se
 add(new THREE.CylinderGeometry(1.2, 1.5, 1.4, 24), mat(0x5a6a7a, 0.4, 0.6), 0, 0.7, 0, clG);
 const clCraft = makeCraft({ s: 1.4, panels: false, parent: clG }); clCraft.g.position.set(0, 2.5, 0);
 add(new THREE.BoxGeometry(6, 0.15, 0.15), mat(0xffd21a, 0.5), 0, 6.5, -1.2, clG); add(new THREE.CylinderGeometry(0.03, 0.03, 2.6, 6), mat(0x333333, 0.5), 0, 5.2, -1.2, clG);
-const TECH = []; for (const [x, z, pose, ry] of [[-2.8, 1.2, 'reach', 0.6], [2.6, 1.6, 'hold', -0.7], [-1.2, 3.4, 'stand', 0.2], [3.6, -1.4, 'reach', -1.2], [-4.2, -1.6, 'stand', 1.0]]) { const o = await cutout(cleanSuit({ pose }), { h: 1.75, res: 520, parent: clG }); o.position.set(x, 0, z); o.rotation.y = ry; TECH.push(o); }
+const TECH = []; for (const [x, z, pose, ry] of [[-2.8, 1.2, 'reach', 0.6], [2.6, 1.6, 'hold', -0.7], [-1.2, 3.4, 'stand', 0.2], [3.6, -1.4, 'reach', -1.2], [-4.2, -1.6, 'stand', 1.0]]) { const hm = makeHuman({ kind: 'suit', seed: TECH.length + 60 }); hm.g.position.set(x, 0, z); hm.g.rotation.y = ry; clG.add(hm.g); hm.p = pose; TECH.push(hm); }
 // big wall calendar (canvas, updates)
 const calC = cv(1024, 512), calG = calC.getContext('2d'), calT = tex(calC); const cal = add(new THREE.PlaneGeometry(8, 4), new THREE.MeshBasicMaterial({ map: calT }), -5, 5.5, -11.8, clG, false);
 function drawCal(t) { const g = calG; g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1024, 512); g.fillStyle = '#d8282a'; g.fillRect(0, 0, 1024, 110);
@@ -577,8 +582,8 @@ F.on((t) => {
   const inCR = win(t, N('ctrl'), N('dist')) || win(t, N('waiting'), N('aos')) || win(t, N('cheer'), N('ch7')) || win(t, N('photo'), N('note'));
   if (inCR) drawScreens(t);
   const cheering = win(t, N('cheer'), N('ch7')) || win(t, N('photo'), N('note'));
-  PEOPLE.forEach((p) => { const c = cheering && hash(p.k * 1.9) < 0.85; p.std.visible = !c; p.alt.visible = c; const j = c ? Math.abs(Math.sin(t * 7 + p.k)) * 0.12 : 0; p.alt.position.y = j; });
-  WOMEN.forEach((o, i) => { o.visible = win(t, N('photo'), N('note')) || win(t, N('cheer'), N('ch7')); o.position.y = Math.abs(Math.sin(t * 6 + i * 1.3)) * 0.1; });
+  PEOPLE.forEach((p) => { const c = cheering && hash(p.k * 1.9) < 0.85; const worry = win(t, N('waiting'), N('aos')) || win(t, N('blackout'), N('aos')); p.h.pose(c ? p.cheerPose : worry && hash(p.k * 5.5) < 0.6 ? 'worry' : 'type', t); p.ch.visible = true; });
+  WOMEN.forEach((o, i) => { o.g.visible = win(t, N('photo'), N('note')) || win(t, N('cheer'), N('ch7')); o.pose(i % 2 ? 'cheer' : 'clap', t); });
   flashes.forEach((f, i) => { const tt = N('photo') + 0.8 + i * 1.3; const k = Math.exp(-Math.max(0, t - tt) * 9) * (t >= tt ? 1 : 0); f.position.set(-2 + i * 1.2, 2.2, 11); f.scale.setScalar(Math.max(0.001, k * 3)); });
   crLight.intensity = win(t, N('waiting'), N('aos')) ? 35 : 70;
 
@@ -591,7 +596,7 @@ F.on((t) => {
       r.position.copy(base).addScaledVector(ax, 14 + k * 60); r.quaternion.setFromUnitVectors(V(0, 0, 1), ax); r.scale.setScalar(4 + k * 10); r.material.opacity = (recv ? 1.2 : 0.9) * Math.sin(Math.PI * k); }); antLamp.visible = Math.floor(t * 1.5) % 2 === 0; }
 
   // ---------- swing ----------
-  swPivot.rotation.x = swingAng(t);
+  swPivot.rotation.x = swingAng(t); kidH.pose('swing', t, Math.max(0, -swingAng(t)));
 
   // ---------- road: auto drives ----------
   auto.position.set(-5 + (t - N('perkm')) * 1.6, 0, 2); auto.rotation.y = 0;
@@ -604,7 +609,7 @@ F.on((t) => {
 
   // ---------- clean room ----------
   if (win(t, N('ch2'), N('ch3'))) drawCal(t);
-  clCraft.g.rotation.y = 0.4 + t * 0.03; TECH.forEach((o, i) => { o.rotation.y += 0; o.position.y = 0.02 * Math.sin(t * 2 + i); });
+  clCraft.g.rotation.y = 0.4 + t * 0.03; TECH.forEach((o) => o.pose(o.p, t));
 
   // ---------- photo cards (placed near the active set, facing the camera) ----------
   showCard(PH.launch, t, N('liftoff') + 2.8, N('sep') - 0.1, P(PAD, 40, 60, 40), P(PAD, 90, 4, 100), 4.5);

@@ -4,3 +4,4 @@ craft.jpg: "Mars Orbiter Mission Spacecraft" (ISRO), GODL-India, via Wikimedia C
 tvac.jpg: "Loading of Mars Orbiter Mission spacecraft into the Large Space Simulation Chamber for Thermo Vacuum test" (ISRO), GODL-India, via Wikimedia Commons
 tharsis.png: "Tharsis and Valles Marineris - Mars Orbiter Mission (30055660701)" (ISRO/ISSDC, processed by Kevin M. Gill), CC BY 2.0, via Wikimedia Commons
 phobos.jpg: "Phobos on 14th October 2014 - Mars Orbiter Mission (49214560172)" (ISRO/ISSDC, processed by Kevin M. Gill), CC BY 2.0, via Wikimedia Commons
+mars.jpg: "Solarsystemscope texture 8k mars" (Solar System Scope, based on NASA data), CC BY 4.0, via Wikimedia Commons
